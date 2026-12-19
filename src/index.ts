@@ -45,10 +45,6 @@ app.command('/delete-last', async ({ command, ack, client }) => {
       });
       return;
     }
-
-    // 3. Find the last message sent by YOUR bot in this channel
-    // (Optional: if you want to delete the absolute last message regardless of sender, remove the bot_id check)
-    const botId = context.botId; // Or you can filter by your bot's app user ID if known, e.g., messages with subtype 'bot_message'
     
     // Find the most recent message posted by the bot
     const lastBotMessage = result.messages.find(msg => msg.bot_id || msg.subtype === 'bot_message');
