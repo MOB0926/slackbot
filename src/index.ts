@@ -8,17 +8,15 @@ const app = new App({
   signingSecret: process.env.SLACK_SIGNING_SECRET!
 });
 
-// Register all listeners BEFORE app.start()
-
+// 1. Welcome new members
 app.event('member_joined_channel', async ({ event, say }) => {
     if (event.channel === process.env.CHANNEL_ID) {
         await say(`<@${event.user}> welcome to miguel's channel!`);
     }
 });
 
-// Listen for messages containing "welcomebot is the goat" (case-insensitive usually, or exact string match)
+// 2. Respond to "welcomebot is the goat"
 app.message('welcomebot is the goat', async ({ message, say }) => {
-  // Ensure it's a standard user message (subtype is undefined) and not from a bot or other events
   if (!('subtype' in message) || message.subtype === undefined) {
     if (message.user) {
       await say(`Thanks, <@${message.user}>`);
@@ -26,15 +24,14 @@ app.message('welcomebot is the goat', async ({ message, say }) => {
   }
 });
 
+// 3. Handle /delete-last slash command
 app.command('/delete-last', async ({ command, ack, client }) => {
-  // 1. Acknowledge the command request immediately
   await ack();
 
   try {
-    // 2. Fetch the recent history of the channel where the command was invoked
     const result = await client.conversations.history({
       channel: command.channel_id,
-      limit: 10 // fetch the last few messages to find the bot's latest message
+      limit: 10
     });
 
     if (!result.messages || result.messages.length === 0) {
@@ -58,13 +55,11 @@ app.command('/delete-last', async ({ command, ack, client }) => {
       return;
     }
 
-    // 4. Delete that message using its timestamp (ts)
     await client.chat.delete({
       channel: command.channel_id,
       ts: lastBotMessage.ts
     });
 
-    // Optionally send a temporary confirmation to the user who ran the command
     await client.chat.postEphemeral({
       channel: command.channel_id,
       user: command.user_id,
@@ -80,3 +75,9 @@ app.command('/delete-last', async ({ command, ack, client }) => {
     });
   }
 });
+
+// 4. Start the app server
+(async () => {
+    await app.start(process.env.PORT || 3000);
+    app.logger.info('Your Slack bot is running!');
+})();
